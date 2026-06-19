@@ -1,0 +1,29 @@
+# Local Terraform state files
+*.tfstate
+*.tfstate.*
+
+# Crash log files
+crash.log
+crash.*.log
+
+# Terraform plan output files
+*.tfplan
+
+# Terraform lock file
+.terraform.lock.hcl
+
+# Terraform provider plugins directory
+.terraform/
+
+# Sensitive variable files (never commit secrets)
+*.tfvars
+*.tfvars.json
+
+# Override files (local-only configuration)
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# macOS .DS_Store
+.DS_Store
