@@ -77,6 +77,14 @@ This pattern is powerful:
 
 For most teams, **workspaces + modules** is the sweet spot.
 
+### Workspace State Storage
+
+Workspace state files are stored in a dedicated subdirectory: `terraform.tfstate.d/<workspace_name>/terraform.tfstate`. This isolation is physical — the default workspace uses `terraform.tfstate` in the root, while every other workspace gets its own folder. When you switch workspaces, Terraform automatically loads the correct state file, so there is no risk of cross-environment contamination. This directory structure is managed entirely by Terraform; you should never modify these files manually.
+
+### Workspace Selection and Safety
+
+Always verify your current workspace before running `terraform apply` or `terraform destroy`. The command `terraform workspace show` prints the active workspace. Combine this with resource tagging (`Environment = terraform.workspace`) so you can visually confirm in the AWS Console which environment a resource belongs to. Never run destructive commands from the `default` workspace in production — treat `default` as a development-only workspace, and create named workspaces for every environment you manage.
+
 ---
 
 ## .tf Walkthrough
@@ -223,6 +231,7 @@ terraform workspace list
 2. **`terraform.workspace` enables dynamic config.** Use it with `lookup()` for environment-specific settings.
 3. **Workspaces are lightweight.** Ideal for dev/staging/prod separation.
 4. **Backend config is shared.** If you need different S3 buckets per environment, use separate directories, not workspaces.
+5. **Tag every resource with the workspace name.** This creates an immediate visual audit trail in the AWS Console and helps quickly identify which environment a resource belongs to.
 
 ---
 

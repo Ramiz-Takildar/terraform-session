@@ -79,6 +79,16 @@ AWS Managed Node Groups automatically handle:
 - Auto-scaling (based on your `min_size`, `max_size`, `desired_size`)
 - Draining nodes before termination
 
+### 5. Cluster Authentication and Access
+
+EKS uses IAM for authentication, but Kubernetes itself uses RBAC for authorization. By default, the IAM user or role that created the cluster has `system:masters` access. Other users must be mapped in the `aws-auth` ConfigMap. For kubectl to connect, you run:
+
+```bash
+aws eks update-kubeconfig --region <region> --name <cluster>
+```
+
+This writes a kubeconfig entry that uses the AWS CLI to fetch a temporary token. The `certificate_authority` data from the `aws_eks_cluster` resource ensures your connection is encrypted and trusted. Understanding this dual-layer security model — IAM for identity, RBAC for permissions — is essential for managing production clusters.
+
 ---
 
 ## .tf Walkthrough

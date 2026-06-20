@@ -42,6 +42,24 @@ Cloud providers release new features constantly. If you don't pin versions, your
 
 Providers are downloaded from `registry.terraform.io`. When you run `terraform init`, Terraform reads the `required_providers` block, resolves the version constraint, and downloads the matching provider binary into `.terraform/providers/`.
 
+### 4. Provider Plugin Lifecycle
+
+A provider moves through three phases in your project:
+1. **Declaration** — You write the `required_providers` block
+2. **Download** — `terraform init` fetches the binary and writes `.terraform.lock.hcl`
+3. **Execution** — `terraform plan` and `apply` use the binary to translate HCL into AWS API calls
+
+The `.terraform.lock.hcl` file pins the exact provider version and its cryptographic hash. Commit this file to version control so every team member uses identical binaries.
+
+### 5. The `.terraform.lock.hcl` File
+
+This lock file is Terraform's guarantee of reproducibility. It records:
+- The exact provider version resolved
+- The platform-specific binary hash
+- Every dependency's source URL
+
+After upgrading a provider, run `terraform init -upgrade` to refresh the lock file. Without it, CI pipelines might download a different patch version and behave unexpectedly.
+
 ---
 
 ## .tf Walkthrough
@@ -164,6 +182,7 @@ terraform plan
 2. **`terraform init` is mandatory.** Every new directory or provider change requires it.
 3. **Providers are plugins.** They live in `.terraform/providers/` and are not committed to Git.
 4. **Authentication is external.** Terraform relies on your environment for AWS credentials.
+5. **Commit `.terraform.lock.hcl`.** It ensures reproducible builds across laptops and CI runners.
 
 ---
 

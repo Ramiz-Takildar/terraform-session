@@ -103,6 +103,35 @@ terraform {
 
 > **Important:** The S3 bucket and DynamoDB table must exist **before** you configure the backend. Terraform cannot create its own backend resources.
 
+### State Locking Mechanics
+
+When two engineers run `terraform apply` simultaneously, both read the same state file, make different plans, and write conflicting updates. DynamoDB locking prevents this:
+
+1. Before any state write, Terraform creates a lock record in DynamoDB
+2. If another process already holds the lock, Terraform waits or errors
+3. After the operation completes, Terraform releases the lock
+
+The DynamoDB table needs only a single string primary key named `LockID`. No secondary indexes or complex schema are required.
+
+### State Migration
+
+Moving from local to remote state is done with a single command:
+
+```bash
+terraform init -migrate-state
+```
+
+Terraform copies the local `terraform.tfstate` into the S3 bucket and begins using the remote backend. Always back up your local state file before migrating. If the migration fails, you can restore the backup and retry.
+
+### State Drift Detection
+
+Terraform compares state against real infrastructure on every `plan`. If someone modifies a resource manually in the AWS Console, Terraform detects the difference and proposes a correction. This mechanism only works if:
+- The state file is accurate
+- The provider can read the current resource attributes
+- The resource still exists
+
+If drift goes uncorrected, subsequent applies can fail or produce unexpected results.
+
 ---
 
 ## .tf Walkthrough
@@ -216,6 +245,7 @@ cat terraform.tfstate
 2. **Local state is for learning only.** Teams must use remote backends.
 3. **Locking prevents disasters.** DynamoDB ensures only one person applies at a time.
 4. **State files contain secrets.** Treat them like password files — encrypt, restrict access, never commit to Git.
+5. **Always back up before migrating.** `terraform init -migrate-state` is safe, but a backup is your insurance policy.
 
 ---
 

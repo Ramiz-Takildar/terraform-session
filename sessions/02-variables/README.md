@@ -2,7 +2,7 @@
 
 ## What You Will Learn
 
-Hardcoding values like region names and bucket prefixes directly into your `.tf` files makes your code brittle and hard to reuse. **Variables** solve this by letting you parameterize your Terraform configurations.
+Hardcoding values like region names and bucket prefixes directly into your `.tf` files makes your code brittle and hard to reuse. **Variables** solve this by letting you parameterize your Terraform configurations so the same codebase can deploy to development, staging, and production without modification.
 
 In this session you will learn:
 - How to declare input variables with types, descriptions, and defaults
@@ -98,6 +98,37 @@ When the same variable is defined in multiple places, Terraform uses this priori
 5. `default` value
 
 **Rule:** Explicit CLI overrides beat files. Files beat defaults.
+
+### Variable Validation
+
+You can enforce business rules with `validation` blocks:
+
+```hcl
+variable "region" {
+  type        = string
+  description = "AWS region"
+
+  validation {
+    condition     = can(regex("^(us|eu|ap)-[a-z]+-[0-9]+$", var.region))
+    error_message = "Must be a valid AWS region."
+  }
+}
+```
+
+Validation runs during `terraform plan`, catching bad input before any API calls are made.
+
+### Sensitive Variables
+
+Mark variables that hold secrets to prevent them from appearing in plan output:
+
+```hcl
+variable "db_password" {
+  type      = string
+  sensitive = true
+}
+```
+
+A sensitive variable is still stored in plain text in state. Encryption at rest remains essential.
 
 ---
 
@@ -233,6 +264,7 @@ unset TF_VAR_region
 2. **Types catch errors early.** Passing `"yes"` to a `bool` variable fails at `terraform plan`, not at runtime.
 3. **`.tfvars` is the idiomatic default.** Use it for project-wide settings that don't change per run.
 4. **Never hardcode credentials in `.tfvars`.** Use `TF_VAR_*` environment variables or a vault.
+5. **Validation blocks enforce constraints.** They turn `terraform plan` into a fast feedback loop for bad input.
 
 ---
 

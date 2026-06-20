@@ -107,6 +107,10 @@ EOF
 
 This automates server setup without manual SSH access.
 
+### Data Sources for Dynamic Lookups
+
+Data sources query AWS at plan time to discover existing resources. In this session, `aws_availability_zones` and `aws_ami` are used to find the first available AZ and the latest Amazon Linux 2 AMI. This makes your configuration portable across regions — you do not need to hard-code AMI IDs or AZ names. Data sources are read-only and never modify infrastructure; they bridge the gap between static configuration and the dynamic reality of the cloud.
+
 ---
 
 ## .tf Walkthrough

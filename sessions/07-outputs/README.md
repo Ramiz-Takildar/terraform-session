@@ -92,6 +92,25 @@ output "db_password" {
 
 This hides the value from `terraform output` plain text, but it is still accessible via `terraform output -json` and stored in state. **State encryption is still required.**
 
+### Output Composition with Objects and Maps
+
+Rather than returning many unrelated string outputs, you can compose related values into a single structured output. This reduces output sprawl and makes consumption easier for downstream tools and modules:
+
+```hcl
+output "network_info" {
+  description = "Combined VPC and subnet information"
+  value = {
+    vpc_id    = aws_vpc.main.id
+    subnet_id = aws_subnet.public.id
+    cidr      = aws_vpc.main.cidr_block
+  }
+}
+```
+
+### Output Dependencies and Timing
+
+Outputs automatically respect Terraform's dependency graph. If an output references a computed attribute like `aws_instance.web.public_ip`, Terraform will not evaluate that output until the instance has finished creating and AWS has assigned an IP. This makes outputs safe to use in automation scripts — you never receive a partial or missing value. The dependency engine ensures that any resource depending on an output waits until the output is fully resolved.
+
 ---
 
 ## .tf Walkthrough
@@ -235,6 +254,7 @@ terraform output versioning_status
 2. **`-json` outputs power automation.** CI/CD pipelines parse them to get resource IDs.
 3. **`sensitive = true` hides but doesn't secure.** State encryption is still mandatory for secrets.
 4. **Map outputs group related values.** Use them instead of 10 separate string outputs.
+5. **Output descriptions are self-documentation.** A well-written `description` tells the next engineer what the value represents without reading the resource definition.
 
 ---
 

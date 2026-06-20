@@ -82,6 +82,22 @@ The root module accesses child outputs via `module.<call_name>.<output_name>`.
 
 Resources inside a module are namespaced. If the child module creates `aws_s3_bucket.this`, the full address is `module.s3_bucket.aws_s3_bucket.this`. This prevents name collisions.
 
+### Module Versioning and Sources
+
+Modules can be sourced from multiple locations, and version constraints apply when using registries or Git:
+
+```hcl
+module "vpc" {
+  source  = "terraform-aws-modules/vpc/aws"
+  version = "~> 5.0"
+
+  name = "my-vpc"
+  cidr = "10.0.0.0/16"
+}
+```
+
+Pinning a module version is just as important as pinning a provider version. Without a version constraint, `terraform init` always downloads the latest release, which may introduce breaking changes. For local modules, versioning is managed through Git tags or directory structure.
+
 ---
 
 ## .tf Walkthrough
@@ -249,6 +265,7 @@ terraform state list
 2. **Modules are just directories.** Any directory with `.tf` files can be a module.
 3. **Resource naming inside modules uses `this`.** This is the convention for single-instance modules.
 4. **The Terraform Registry hosts thousands of modules.** For production, prefer published modules over building your own.
+5. **Always pin module versions.** Unpinned registry modules can introduce breaking changes on the next `terraform init`.
 
 ---
 

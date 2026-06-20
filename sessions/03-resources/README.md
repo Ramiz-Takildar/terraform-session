@@ -80,6 +80,36 @@ After `terraform apply`, Terraform writes resource details to `terraform.tfstate
 
 > **Critical:** Never edit `terraform.tfstate` manually. Never commit it to Git (unless using a remote backend). It is the source of truth for what Terraform manages.
 
+### Resource Lifecycle
+
+Every resource passes through a lifecycle managed by Terraform:
+
+| Phase | What Happens |
+|-------|--------------|
+| **Create** | Terraform calls the provider to provision a new object |
+| **Read** | Terraform refreshes state by querying the provider for current attributes |
+| **Update** | Terraform modifies attributes that support in-place changes |
+| **Replace** | Terraform destroys and recreates the resource when an immutable attribute changes |
+| **Delete** | Terraform removes the resource when the block is removed from code |
+
+Understanding which attributes are **immutable** (force replacement) versus **mutable** (in-place update) is essential for safe infrastructure changes.
+
+### Explicit Dependencies
+
+Implicit dependencies handle most cases, but sometimes resources depend on each other without direct attribute references. Use `depends_on` to declare these manually:
+
+```hcl
+resource "aws_s3_bucket_policy" "demo" {
+  bucket = aws_s3_bucket.demo.id
+
+  depends_on = [aws_s3_bucket_versioning.demo]
+
+  policy = jsonencode({...})
+}
+```
+
+Terraform guarantees `aws_s3_bucket_versioning.demo` is created before the policy is applied. Use `depends_on` sparingly — implicit references are preferred because they are self-documenting.
+
 ---
 
 ## .tf Walkthrough
@@ -199,6 +229,7 @@ terraform apply
 2. **Terraform tracks state.** Without `terraform.tfstate`, Terraform would have no memory.
 3. **References build the dependency graph.** You don't need `depends_on` when you reference an attribute.
 4. **Conditional expressions make code dynamic.** `bool ? "A" : "B"` is a pattern you'll use constantly.
+5. **Immutable attributes force replacement.** Changing a force-new attribute destroys and recreates the resource — always review the plan carefully.
 
 ---
 

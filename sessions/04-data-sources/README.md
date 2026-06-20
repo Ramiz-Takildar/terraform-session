@@ -72,6 +72,53 @@ data "aws_availability_zones" "available" {
 3. **Cross-account queries** — Read VPC IDs, subnets, or security groups from another account.
 4. **Reduced duplication** — Query existing resources instead of recreating them.
 
+### Data Source Refresh Behavior
+
+Data sources are evaluated during the refresh phase, which runs automatically before every `plan` and `apply`. Terraform caches the results in state so subsequent commands don't re-query the API unless the configuration changes. This means:
+
+- Data sources add latency to `terraform plan`
+- Stale data is possible if the underlying infrastructure changes between runs
+- Use `terraform refresh` to force a re-read without planning changes
+
+### Filtering Patterns and Best Practices
+
+Most data sources support filters. Good filtering is precise filtering:
+
+```hcl
+data "aws_ami" "web" {
+  most_recent = true
+  owners      = ["amazon"]
+
+  filter {
+    name   = "name"
+    values = ["al2023-ami-*-x86_64"]
+  }
+
+  filter {
+    name   = "virtualization-type"
+    values = ["hvm"]
+  }
+
+  filter {
+    name   = "root-device-type"
+    values = ["ebs"]
+  }
+}
+```
+
+Combine multiple filters to narrow results. A broad filter can match dozens of AMIs and return the wrong one.
+
+### Data Sources in Module Design
+
+Modules often use data sources to discover their operating context automatically:
+
+```hcl
+data "aws_region" "current" {}
+data "aws_caller_identity" "current" {}
+```
+
+This lets a module know its region and account without requiring explicit variable inputs. It reduces the module's external API surface and makes the module more self-contained.
+
 ---
 
 ## .tf Walkthrough
@@ -227,6 +274,7 @@ terraform output amazon_linux_ami_id
 2. **AMI filtering keeps code maintainable.** No more updating hardcoded AMI IDs.
 3. **Data source outputs are used exactly like variables:** `data.aws_region.current.name`
 4. **Data sources are cached in state.** Terraform only refreshes them on `plan`/`apply`, not on every command.
+5. **Combine multiple filters for precision.** A single broad filter can return unexpected results.
 
 ---
 
